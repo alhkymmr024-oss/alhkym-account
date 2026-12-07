@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>نظام كشوفات حسابات الزبائن - مؤسسة الحكيم</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px 12px 60px;
+      line-height: 1.5;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #065f46, #1e293b);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    header p { margin: 0; color: #cbd5e1; font-size: 0.88rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: 0.15s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-info { background: var(--info); }
+    .btn-warning { background: var(--warning); color: #111827; }
+    .btn-danger { background: var(--danger); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 10px; font-size: 0.82rem; }
+    .customer-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .customer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .badge-debt { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-clear { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th { color: var(--muted); font-weight: 600; background: rgba(15, 23, 42, 0.5); }
+    .type-buy { color: #fca5a5; font-weight: 700; }
+    .type-pay { color: #6ee7b7; font-weight: 700; }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #062c22;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 999;
+      text-align: center;
+    }
+    .summary-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .stat {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat small { display: block; color: var(--muted); font-size: 0.78rem; }
+    .stat strong { font-size: 1rem; }
+    .note { font-size: 0.83rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 id="storeTitle">كشوفات حسابات الزبائن</h1>
+      <p id="storeSubtitle">مؤسسة عمر ناجي صالح علي الحكيم - قرية العرافة | هاتف: 777080468</p>
+    </header>
+
+    <div id="app"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script id="embeddedData" type="application/json">
+  [
+    {
+      "id": "c_849201",
+      "token": "k9m2x7",
+      "name": "علي محمد الحكيم",
+      "phone": "771234561",
+      "records": [
+        { "date": "2026-12-01", "type": "buy", "desc": "مبيد زراعي + سماد مركب", "amount": 25000 },
+        { "date": "2026-12-03", "type": "buy", "desc": "بترول 20 لتر", "amount": 13000 },
+        { "date": "2026-12-05", "type": "pay", "desc": "دفعة نقدية", "amount": 20000 }
+      ]
+    },
+    {
+      "id": "c_391045",
+      "token": "p4w8q1",
+      "name": "ماجد صالح الحكيم",
+      "phone": "771234562",
+      "records": [
+        { "date": "2026-12-02", "type": "buy", "desc": "كيس دقيق 50 كجم + سكر", "amount": 32000 },
+        { "date": "2026-12-06", "type": "pay", "desc": "سداد جزئي", "amount": 15000 }
+      ]
+    },
+    {
+      "id": "c_502918",
+      "token": "r7n3v5",
+      "name": "محمد عبده النجار",
+      "phone": "771234563",
+      "records": [
+        { "date": "2026-11-28", "type": "buy", "desc": "ديزل 40 لتر", "amount": 24000 },
+        { "date": "2026-12-04", "type": "buy", "desc": "زيت محرك + فلتر", "amount": 11500 }
+      ]
+    },
+    {
+      "id": "c_674120",
+      "token": "z2t6b9",
+      "name": "أحمد قاسم العرافي",
+      "phone": "771234564",
+      "records": [
+        { "date": "2026-11-30", "type": "buy", "desc": "مواد غذائية متنوعة", "amount": 18500 },
+        { "date": "2026-12-02", "type": "pay", "desc": "تسديد كامل", "amount": 18500 }
+      ]
+    },
+    {
+      "id": "c_918374",
+      "token": "h5y1d8",
+      "name": "سالم يحيى القشيبي",
+      "phone": "771234565",
+      "records": [
+        { "date": "2026-12-01", "type": "buy", "desc": "أسمدة ومستلزمات ري", "amount": 45000 },
+        { "date": "2026-12-04", "type": "pay", "desc": "دفعة أولى", "amount": 25000 },
+        { "date": "2026-12-07", "type": "buy", "desc": "بترول 10 لتر", "amount": 6500 }
+      ]
+    }
+  ]
+  </script>
+
+  <script>
+    const STORAGE_KEY = "alhkym_customers_v1";
+    const appEl = document.getElementById("app");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 2600);
+    }
+
+    function getDefaultData() {
+      try {
+        return JSON.parse(document.getElementById("embeddedData").textContent.trim());
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function loadCustomers() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) {}
+      }
+      const initial = getDefaultData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    function saveCustomers(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function calcStats(customer) {
+      let totalBuy = 0;
+      let totalPay = 0;
+      (customer.records || []).forEach(r => {
+        if (r.type === "buy") totalBuy += Number(r.amount || 0);
+        else totalPay += Number(r.amount || 0);
+      });
+      return { totalBuy, totalPay, balance: totalBuy - totalPay };
+    }
+
+    function formatMoney(n) {
+      return Number(n || 0).toLocaleString("en-US") + " ريال";
+    }
+
+    function buildCustomerLink(customer) {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.hash = "";
+      url.searchParams.set("id", customer.id);
+      url.searchParams.set("key", customer.token);
+      return url.toString();
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(successMsg);
+    }
+
+    // التحقق هل الرابط مفتوح في وضع الزبون أم وضع الإدارة
+    const params = new URLSearchParams(window.location.search);
+    const viewId = params.get("id");
+    const viewKey = params.get("key");
+
+    let customers = loadCustomers();
+    let selectedCustomerId = null;
+
+    function render() {
+      if (viewId && viewKey) {
+        renderCustomerPortal(viewId, viewKey);
+      } else {
+        renderAdminPanel();
+      }
+    }
+
+    // 1. واجهة الزبون الخاصة (تظهر فقط عند فتح رابط الزبون)
+    function renderCustomerPortal(id, key) {
+      const customer = customers.find(c => c.id === id && c.token === key);
+      if (!customer) {
+        appEl.innerHTML = `
+          <div class="card" style="text-align:center; padding:24px;">
+            <h2 style="color:#fca5a5; margin-top:0;">الرابط غير صالح أو غير مكتمل</h2>
+            <p class="note">يرجى التأكد من فتح الرابط الصحيح المرسل إليك من المحل أو التواصل على الرقم 777080468.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const stats = calcStats(customer);
+      const rows = (customer.records || []).slice().reverse().map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td>${r.desc}</td>
+          <td class="${r.type === 'buy' ? 'type-buy' : 'type-pay'}">
+            ${r.type === 'buy' ? '+ ' + formatMoney(r.amount) : '- ' + formatMoney(r.amount)}
+          </td>
+        </tr>
+      `).join("");
+
+      appEl.innerHTML = `
+        <div class="card">
+          <div class="card-title">
+            <span>كشف حساب: ${customer.name}</span>
+            <span class="badge ${stats.balance > 0 ? 'badge-debt' : 'badge-clear'}">
+              ${stats.balance > 0 ? 'المتبقي عليه' : 'الحساب خالص'}
+            </span>
+          </div>
+          <div class="note">رقم الهاتف: ${customer.phone || 'غير مسجل'}</div>
+
+          <div class="summary-box">
+            <div class="stat">
+              <small>إجمالي المسحوبات</small>
+              <strong style="color:#fca5a5;">${formatMoney(stats.totalBuy)}</strong>
+            </div>
+            <div class="stat">
+              <small>إجمالي المدفوع</small>
+              <strong style="color:#6ee7b7;">${formatMoney(stats.totalPay)}</strong>
+            </div>
+            <div class="stat">
+              <small>الرصيد المتبقي</small>
+              <strong style="color:#fbbf24;">${formatMoney(stats.balance)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>تفاصيل العمليات</span></div>
+          ${rows ? `
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>البيان</th>
+                  <th>المبلغ</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          ` : `<p class="note">لا توجد عمليات مسجلة حتى الآن.</p>`}
+        </div>
+      `;
+    }
+
+    // 2. واجهة الإدارة (لصاحب المحل)
+    function renderAdminPanel() {
+      const selectedCustomer = customers.find(c => c.id === selectedCustomerId) || null;
+
+      let detailsHtml = "";
+      if (selectedCustomer) {
+        const stats = calcStats(selectedCustomer);
+        const link = buildCustomerLink(selectedCustomer);
+        const rows = (selectedCustomer.records || []).slice().reverse().map((r, revIdx) => {
+          const realIdx = selectedCustomer.records.length - 1 - revIdx;
+          return `
+            <tr>
+              <td>${r.date}</td>
+              <td>${r.desc}</td>
+              <td class="${r.type === 'buy' ? 'type-buy' : 'type-pay'}">
+                ${r.type === 'buy' ? 'عليه: ' : 'له: '}${formatMoney(r.amount)}
+              </td>
+              <td>
+                <button class="btn-danger btn-sm" onclick="deleteRecord('${selectedCustomer.id}', ${realIdx})">حذف</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        detailsHtml = `
+          <div class="card" style="border-color: var(--primary);">
+            <div class="card-title">
+              <span>إدارة حساب: ${selectedCustomer.name}</span>
+              <button class="btn-outline btn-sm" onclick="closeDetails()">إغلاق</button>
+            </div>
+
+            <div class="summary-box">
+              <div class="stat"><small>المسحوبات</small><strong>${formatMoney(stats.totalBuy)}</strong></div>
+              <div class="stat"><small>المدفوع</small><strong>${formatMoney(stats.totalPay)}</strong></div>
+              <div class="stat"><small>المتبقي</small><strong style="color:#fbbf24;">${formatMoney(stats.balance)}</strong></div>
+            </div>
+
+            <div style="margin: 10px 0;">
+              <button class="btn-info" style="width:100%;" onclick="copyText('${link}', 'تم نسخ رابط الزبون الخاص!')">
+                نسخ رابط كشف حساب هذا الزبون
+              </button>
+              <div class="actions">
+                <a href="${link}" target="_blank" style="flex:1; text-decoration:none;">
+                  <button class="btn-outline" style="width:100%;">معاينة كما يراه الزبون</button>
+                </a>
+              </div>
+            </div>
+
+            <hr style="border-color: var(--border); margin: 12px 0;" />
+            <div class="card-title"><span>إضافة حركة جديدة (مشتريات أو دفعة)</span></div>
+            <div class="grid-2">
+              <select id="recType">
+                <option value="buy">مشتريات / دين جديد (عليه +)</option>
+                <option value="pay">دفعة نقدية / سداد (له -)</option>
+              </select>
+              <input type="number" id="recAmount" placeholder="المبلغ بالريال" />
+            </div>
+            <div class="grid-2">
+              <input type="text" id="recDesc" placeholder="البيان (مثلاً: بترول 20 لتر / مبيد / دفعة)" />
+              <input type="date" id="recDate" value="${new Date().toISOString().slice(0,10)}" />
+            </div>
+            <button class="btn-primary" style="width:100%;" onclick="addRecord('${selectedCustomer.id}')">حفظ العملية</button>
+
+            <table>
+              <thead>
+                <tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>إجراء</th></tr>
+              </thead>
+              <tbody>${rows || '<tr><td colspan="4">لا توجد حركات مسجلة</td></tr>'}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      const listHtml = customers.map(c => {
+        const stats = calcStats(c);
+        const link = buildCustomerLink(c);
+        return `
+          <div class="customer-item">
+            <div class="customer-top">
+              <div>
+                <strong>${c.name}</strong>
+                <div class="note">هاتف: ${c.phone || '—'} | الرمز: ${c.token}</div>
+              </div>
+              <span class="badge ${stats.balance > 0 ? 'badge-debt' : 'badge-clear'}">
+                المتبقي: ${formatMoney(stats.balance)}
+              </span>
+            </div>
+            <div class="actions">
+              <button class="btn-primary btn-sm" onclick="openDetails('${c.id}')">كشف الحساب / إضافة عملية</button>
+              <button class="btn-info btn-sm" onclick="copyText('${link}', 'تم نسخ رابط ${c.name}')">نسخ الرابط</button>
+              <a href="${link}" target="_blank" style="text-decoration:none;">
+                <button class="btn-outline btn-sm">فتح صفحة الزبون</button>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      appEl.innerHTML = `
+        ${detailsHtml}
+
+        <div class="card">
+          <div class="card-title"><span>إضافة زبون جديد</span></div>
+          <div class="grid-2">
+            <input type="text" id="newCustName" placeholder="اسم الزبون الثلاثي" />
+            <input type="tel" id="newCustPhone" placeholder="رقم هاتف الزبون" />
+          </div>
+          <button class="btn-primary" style="width:100%;" onclick="addCustomer()">+ إضافة زبون وتوليد رابط خاص له</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>قائمة الزبائن (${customers.length})</span>
+            <button class="btn-warning btn-sm" onclick="exportUpdatedHtml()">تصدير ملف index.html محدث</button>
+          </div>
+          <p class="note" style="margin-bottom:10px;">
+            ملاحظة: عند رفع الملف على استضافة ويب وتحديث حسابات الزبائن، اضغط <strong>"تصدير ملف index.html محدث"</strong> لإنزال نسخة تحمل أحدث الأرصدة ورفعها مكان الملف القديم.
+          </p>
+          ${listHtml}
+          <div style="margin-top:12px; text-align:left;">
+            <button class="btn-outline btn-sm" onclick="resetDemoData()">إعادة ضبط الزبائن الافتراضيين الـ 5</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openDetails(id) {
+      selectedCustomerId = id;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeDetails() {
+      selectedCustomerId = null;
+      render();
+    }
+
+    function addCustomer() {
+      const name = document.getElementById("newCustName").value.trim();
+      const phone = document.getElementById("newCustPhone").value.trim();
+      if (!name) {
+        showToast("اكتب اسم الزبون أولاً");
+        return;
+      }
+      const id = "c_" + Math.floor(100000 + Math.random() * 900000);
+      const token = Math.random().toString(36).substring(2, 8);
+      customers.unshift({ id, token, name, phone, records: [] });
+      saveCustomers(customers);
+      selectedCustomerId = id;
+      render();
+      showToast("تمت إضافة الزبون وتوليد رابطه الخاص");
+    }
+
+    function addRecord(customerId) {
+      const type = document.getElementById("recType").value;
+      const amount = Number(document.getElementById("recAmount").value);
+      const desc = document.getElementById("recDesc").value.trim() || (type === "buy" ? "مشتريات" : "دفعة نقدية");
+      const date = document.getElementById("recDate").value || new Date().toISOString().slice(0, 10);
+
+      if (!amount || amount <= 0) {
+        showToast("أدخل مبلغاً صحيحاً");
+        return;
+      }
+
+      const cust = customers.find(c => c.id === customerId);
+      if (!cust) return;
+      cust.records.push({ date, type, desc, amount });
+      saveCustomers(customers);
+      render();
+      showToast("تم حفظ العملية بنجاح");
+    }
+
+    function deleteRecord(customerId, index) {
+      const cust = customers.find(c => c.id === customerId);
+      if (!cust) return;
+      cust.records.splice(index, 1);
+      saveCustomers(customers);
+      render();
+      showToast("تم حذف الحركة");
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      customers = loadCustomers();
+      selectedCustomerId = null;
+      render();
+      showToast("تمت استعادة الـ 5 زبائن الافتراضيين");
+    }
+
+    function exportUpdatedHtml() {
+      const docClone = document.documentElement.cloneNode(true);
+      const embeddedScript = docClone.querySelector("#embeddedData");
+      if (embeddedScript) {
+        embeddedScript.textContent = "\n  " + JSON.stringify(customers, null, 2) + "\n  ";
+      }
+      const cleanApp = docClone.querySelector("#app");
+      if (cleanApp) cleanApp.innerHTML = "";
+      const htmlContent = "<!DOCTYPE html>\n" + docClone.outerHTML;
+      const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "index.html";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("تم تنزيل index.html بالبيانات المحدثة");
+    }
+
+    render();
+  </script>
+</body>
+</html>
